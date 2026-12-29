@@ -35,7 +35,8 @@ class DocumentIngestion:
         Args:
             config_path: Path to configuration file
             strategy: Chunking strategy to use
-                     Options: token_based, semantic, agentic, recursive
+                     Options: token_based, semantic, agentic, recursive,
+         fixed, sliding_window, page_based
         """
         print(f"{Fore.CYAN}🚀 Initializing Document Ingestion Pipeline{Style.RESET_ALL}")
         print(f"{Fore.YELLOW}   Chunking Strategy: {strategy.upper()}{Style.RESET_ALL}\n")
@@ -67,24 +68,46 @@ class DocumentIngestion:
         # Lazy construction: only build the selected strategy
         # (agentic needs an OpenAI key, so it must not be created unless chosen)
         strategies = {
-            "token_based": lambda: AdvancedChunkingStrategies.token_based_with_overlap(
-                chunk_size=512,
-                chunk_overlap=128
-            ),
-            "semantic": lambda: AdvancedChunkingStrategies.semantic_chunking(
-                chunk_size=chunk_size,
-                chunk_overlap=chunk_overlap
-            ),
-            "agentic": lambda: AdvancedChunkingStrategies.agentic_chunking(
-                max_chunk_size=1500,
-                overlap=200
-            ),
-            "recursive": lambda: AdvancedChunkingStrategies.recursive_chunking(
-                chunk_size=chunk_size,
-                chunk_overlap=chunk_overlap
-            )
-        }
 
+        # 1. Token-based chunking
+        "token_based": lambda: AdvancedChunkingStrategies.token_based_with_overlap(
+            chunk_size=512,
+            chunk_overlap=128
+        ),
+
+        # 2. Semantic chunking
+        "semantic": lambda: AdvancedChunkingStrategies.semantic_chunking(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap
+        ),
+
+        # 3. Agentic chunking
+        "agentic": lambda: AdvancedChunkingStrategies.agentic_chunking(
+            max_chunk_size=1500,
+            overlap=200
+        ),
+
+        # 4. Recursive chunking
+        "recursive": lambda: AdvancedChunkingStrategies.recursive_chunking(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap
+        ),
+
+        # 5. Fixed-size chunking (NEW)
+        "fixed": lambda: AdvancedChunkingStrategies.fixed_chunking(
+            chunk_size=chunk_size,
+            chunk_overlap=0
+        ),
+
+        # 6. Sliding-window chunking (NEW)
+        "sliding_window": lambda: AdvancedChunkingStrategies.sliding_window_chunking(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap
+        ),
+
+        # 7. Page-based chunking (NEW)
+        "page_based": lambda: AdvancedChunkingStrategies.page_based_chunking()
+    }
         if strategy not in strategies:
             print(f"{Fore.YELLOW}⚠️  Unknown strategy '{strategy}', using 'semantic'{Style.RESET_ALL}")
             return strategies["semantic"]()

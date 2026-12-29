@@ -189,8 +189,106 @@ class AdvancedChunkingStrategies:
             length_function=len,
             is_separator_regex=False
         )
+        # 5. FIXED-SIZE CHUNKING
+    @staticmethod
+    def fixed_chunking(
+        chunk_size: int = 1000,
+        chunk_overlap: int = 0
+    ):
+        """
+        Fixed-size chunking
 
+        Splits text into equal-sized character chunks.
+        No overlap by default.
 
+        Best for:
+            - Simple document splitting
+            - Baseline RAG evaluation
+        """
+        return CharacterTextSplitter(
+            separator="",
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+            length_function=len
+        )
+
+    # 6. SLIDING-WINDOW CHUNKING
+    @staticmethod
+    def sliding_window_chunking(
+        chunk_size: int = 1000,
+        chunk_overlap: int = 200
+    ):
+        """
+        Sliding-window chunking
+
+        Splits text into overlapping chunks.
+
+        Example:
+            Chunk size: 1000
+            Overlap: 200
+
+        Best for:
+            - Preserving context between chunks
+            - RAG retrieval
+        """
+        return CharacterTextSplitter(
+            separator="",
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+            length_function=len
+        )
+
+    # 7. PAGE-BASED CHUNKING
+    @staticmethod
+    def page_based_chunking():
+        """
+        Page-based chunking
+
+        Each PDF page is treated as one chunk.
+
+        Best for:
+            - PDF documents
+            - Page-level retrieval
+            - Preserving page references
+        """
+        return PageBasedChunker()
+class PageBasedChunker:
+    """
+    Page-based chunking.
+
+    Each Document represents one PDF page.
+    """
+
+    def split_text(self, text: str) -> List[str]:
+        """Return the complete page as one chunk."""
+
+        if not text.strip():
+            return []
+
+        return [text]
+
+    def split_documents(
+        self,
+        documents: List[Document]) -> List[Document]:
+        """Preserve each PDF page as a separate chunk."""
+    
+
+        chunked_docs = []
+
+        for doc in documents:
+
+            if doc.page_content.strip():
+
+                chunked_doc = Document(
+                    page_content=doc.page_content,
+                    metadata=doc.metadata.copy()
+                )
+
+                chunked_docs.append(chunked_doc)
+
+        return chunked_docs
+
+    
 class AgenticChunker:
     """
     LLM-powered intelligent chunking

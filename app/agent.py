@@ -18,6 +18,8 @@ from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, StateGraph
+from app.search_evaluation import SearchEvaluator
+from app.answer_evaluation import AnswerEvaluator
 
 from app.benchmarks import metadata_document_id, relevant_document_ids
 from app.evaluation import (
@@ -84,7 +86,19 @@ class RAGAgent:
             judge_model,
             max_source_chars=int(self.evaluation_config.get("max_source_chars", 1600)),
         )
+        self.search_evaluator = SearchEvaluator(
+            judge=self.judge,
+            thresholds=self.thresholds,
+            evaluation_config=self.evaluation_config,
+            relevance_grade=self.relevance_grade,
+            )
 
+        self.answer_evaluator = AnswerEvaluator(
+            judge=self.judge,
+            thresholds=self.thresholds,
+            evaluation_config=self.evaluation_config,
+            embeddings=self.embeddings,
+        )
         self.prompt = ChatPromptTemplate.from_messages(
             [
                 (
@@ -615,27 +629,72 @@ Context:
 
     def build_graph(self):
         """Compile the evaluated workflow once at agent startup."""
+
         workflow = StateGraph(GraphState)
+
+        # -----------------------------------
+        # Add Nodes
+        # -----------------------------------
+
         workflow.add_node("retrieve", self.retrieve_node)
-        workflow.add_node("evaluate_search", self.evaluate_search_node)
+
+        workflow.add_node(
+            "evaluate_search",
+            self.search_evaluator.evaluate_search_node
+        )
+
         workflow.add_node("generate", self.generate_node)
-        workflow.add_node("evaluate_answer", self.evaluate_answer_node)
+
+        workflow.add_node(
+            "evaluate_answer",
+            self.answer_evaluator.evaluate_answer_node
+        )
+
         workflow.add_node("abstain", self.abstain_node)
 
+        # -----------------------------------
+        # Set Entry Point
+        # -----------------------------------
+
         workflow.set_entry_point("retrieve")
+
+        # -----------------------------------
+        # Search Evaluation
+        # -----------------------------------
+
         workflow.add_edge("retrieve", "evaluate_search")
+
         workflow.add_conditional_edges(
             "evaluate_search",
-            self.route_after_search,
-            {"retry": "retrieve", "generate": "generate", "abstain": "abstain"},
+            self.search_evaluator.route_after_search,
+            {
+                "retry": "retrieve",
+                "generate": "generate",
+                "abstain": "abstain",
+            },
         )
+
+        # -----------------------------------
+        # Answer Generation & Evaluation
+        # -----------------------------------
+
         workflow.add_edge("generate", "evaluate_answer")
+
         workflow.add_conditional_edges(
             "evaluate_answer",
-            self.route_after_answer,
-            {"retry": "generate", "finish": END},
+            self.answer_evaluator.route_after_answer,
+            {
+                "retry": "generate",
+                "finish": END,
+            },
         )
+
+        # -----------------------------------
+        # Abstention
+        # -----------------------------------
+
         workflow.add_edge("abstain", END)
+
         return workflow.compile()
 
     def query(

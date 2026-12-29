@@ -1,4 +1,4 @@
-"""Streamlit interface for the RAG Evaluation Learning Lab."""
+"""Streamlit interface for PrivacyLex AI Agent."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from app.benchmarks import load_benchmarks
 load_dotenv()
 
 st.set_page_config(
-    page_title="RAG Evaluation Learning Lab",
+    page_title="PrivacyLex AI Agent",
     page_icon="🧪",
     layout="wide",
 )
@@ -40,7 +40,7 @@ def load_benchmark_records() -> List[Dict[str, Any]]:
 
 @st.cache_resource(
     show_spinner=(
-        "Loading the knowledge base. The first embedding-model download can take a minute…"
+        "Loading the knowledge base and embedding model…"
     )
 )
 def load_agent():
@@ -129,7 +129,7 @@ def render_overall_status(evaluation: Dict[str, Any]) -> None:
     search_retries = int(overall.get("search_retries", 0) or 0)
     answer_retries = int(overall.get("answer_retries", 0) or 0)
     st.caption(
-        f"Retries — search: {search_retries}/1 · answer: {answer_retries}/1"
+        f"Retries — search: {search_retries} · answer: {answer_retries}"
     )
 
 
@@ -434,7 +434,7 @@ benchmark_by_id = {
 }
 
 with st.sidebar:
-    st.title("🧪 RAG Evaluation Learning Lab")
+    st.title("🧪 PrivacyLex AI Agent")
     st.markdown(
         "Compare live LLM-judge estimates with reproducible, labeled benchmark metrics."
     )
@@ -481,11 +481,11 @@ with st.sidebar:
     st.divider()
     st.subheader("Indexed text sources")
     st.markdown(
-        "- Exercise & Nutrition\n"
-        "- Sports Nutrition Fundamentals\n"
-        "- High Calorie & High Protein Education Sheet"
+        "- General Data Protection Regulation (GDPR)\n"
+        "- Digital Personal Data Protection Act, 2023\n"
+        "- European Data Protection Board (EDPB) Guidelines"
     )
-    st.caption("The image-only sample PDF requires OCR before it can be indexed.")
+    st.caption("Only text-extractable PDFs can be indexed without OCR. Check data/pdfs/ for the actual source documents.")
 
     st.divider()
     if st.button("Clear chat", use_container_width=True):
@@ -493,9 +493,9 @@ with st.sidebar:
         st.rerun()
 
 
-st.title("RAG Evaluation Learning Lab")
+st.title("PrivacyLex AI Agent")
 st.caption(
-    "Fitness RAG with visible retrieval checks, answer checks, and bounded retries"
+    "Data privacy RAG with retrieval checks, answer evaluation, and bounded retries"
 )
 
 if not check_api_key():
@@ -529,7 +529,7 @@ if run_benchmark and selected_benchmark_id:
     request_question = str(request_benchmark["question"])
 
 chat_prompt = st.chat_input(
-    "Ask about fitness, nutrition, or sports performance…"
+    "Ask about GDPR, the DPDP Act, or EDPB guidelines…"
 )
 if request_question is None and chat_prompt:
     request_question = chat_prompt.strip()

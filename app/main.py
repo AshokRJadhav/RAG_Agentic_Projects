@@ -1,6 +1,6 @@
 
 """
-Main entry point for the RAG Fitness Agent
+Main entry point for the PrivacyLex AI Agent
 Interactive CLI for asking questions
 """
 import sys
